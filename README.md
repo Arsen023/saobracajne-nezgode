@@ -55,3 +55,14 @@ Za svaki model skripta ispisuje odgovor i meri:
 - **tokeni**: koliko tokena ima pitanje, a koliko odgovor,
 - **brzina**: koliko tokena u sekundi računar generiše,
 - **memorija**: koliko memorije model zauzima dok je učitan.
+
+## Testovi
+
+Testovi rade bez Ollame (koriste lažni klijent iz `tests/lazni_ollama.py`):
+
+```powershell
+.venv\Scripts\python -m pytest
+```
+
+Za rad sa Claude Code-om: uputstvo za projekat je u `CLAUDE.md`, a postupci
+(poređenje modela, LLM pisac, format rizika, česti problemi) u `.claude/skills/`.

@@ -1,0 +1,4 @@
+lokacija_id,naziv,lat,lon,rizik,faktori
+1,Bulevar oslobođenja i Futoška,45.2551,19.8335,3.1,"kiša, jutarnji špic"
+2,Bulevar cara Lazara i Balzakova,45.2468,19.8432,2.4,"kiša, blizina škole"
+3,Temerinska i Kać put,45.2722,19.8524,2.0,"kiša, veća brzina vozila"
