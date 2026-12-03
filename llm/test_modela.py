@@ -8,7 +8,7 @@ generiše tekst i koliko memorije model zauzima.
 Pokretanje:
     .venv\\Scripts\\python llm\\test_modela.py
     .venv\\Scripts\\python llm\\test_modela.py --think
-    .venv\\Scripts\\python llm\\test_modela.py --modeli qwen3:1.7b qwen3:8b
+    .venv\\Scripts\\python llm\\test_modela.py --modeli qwen3:1.7b
 """
 
 import argparse
@@ -19,7 +19,8 @@ import ollama
 
 # qwen3:4b u Ollami uvek razmišlja (ne može se isključiti), pa koristimo
 # varijantu "instruct" koja nikad ne razmišlja.
-MODELI = ["qwen3:1.7b", "qwen3:4b-instruct-2507-q4_K_M", "qwen3:8b"]
+# qwen3:8b ne koristimo: na laptopu sa 8 GB RAM-a ne staje u memoriju.
+MODELI = ["qwen3:1.7b", "qwen3:4b-instruct-2507-q4_K_M"]
 
 # Podaci su izmišljeni. Kasnije će ih praviti model rizika.
 PODACI = """\
