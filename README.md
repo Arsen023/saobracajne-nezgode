@@ -11,7 +11,7 @@ pišu upozorenja i izveštaje o riziku od saobraćajnih nezgoda.
 | Deo | Alat | Status |
 |---|---|---|
 | Poređenje lokalnih modela | Ollama + Qwen3 (1.7b, 4b instruct) + Llama 3.2 3B (Hugging Face) | ✅ `llm/test_modela.py` |
-| Izmišljeni podaci o nezgodama | Python, pandas | ⏳ |
+| Izmišljeni podaci o nezgodama | Python, pandas, OpenStreetMap, Open-Meteo | ✅ `podaci/napravi_podatke.py` |
 | Model rizika | LightGBM + SHAP | ⏳ |
 | Mapa i aplikacija | Streamlit + folium | ⏳ |
 
@@ -58,6 +58,28 @@ Za svaki model skripta ispisuje odgovor i meri:
 - **tokeni**: koliko tokena ima pitanje, a koliko odgovor,
 - **brzina**: koliko tokena u sekundi računar generiše,
 - **memorija**: koliko memorije model zauzima dok je učitan.
+
+## Pravljenje podataka
+
+```powershell
+.\.venv\Scripts\python.exe -m podaci.napravi_podatke
+```
+
+Prvi put preuzima ulice, semafore i škole iz OpenStreetMap-a i vreme po satu
+sa Open-Meteo (za 2024. i 2025.) i čuva ih u `data/`. Posle toga radi bez interneta.
+Isto seme daje iste podatke na svakom računaru.
+
+| Fajl u `data/` | Šta je |
+|---|---|
+| `lokacije.csv` | 26 pravih raskrsnica sa osobinama (klasa puta, trake, ograničenje, semafor, škola) |
+| `vreme.csv` | pravo vreme po satu i vrsta vremena: `suvo`, `kisa`, `magla`, `poledica` |
+| `nezgode.csv` | **izmišljene** nezgode (≈ 1.000 godišnje) |
+| `istina_lokacije.csv` | izmišljeni rizik svake lokacije, samo za proveru modela |
+
+Nezgode nastaju iz formule u `podaci/formula.py`: rizik mesta × saobraćaj u tom
+satu × vreme × mrak, uz dva skrivena efekta (škola u vreme dolaska i odlaska
+đaka, noćni izlasci petkom i subotom). Pošto znamo formulu, možemo proveriti
+šta je model rizika otkrio.
 
 ## Testovi
 
