@@ -5,3 +5,4 @@ lightgbm>=4.5
 streamlit>=1.40
 folium>=0.17
 streamlit-folium>=0.22
+faster-whisper>=1.2
