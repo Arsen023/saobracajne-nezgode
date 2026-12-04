@@ -70,6 +70,7 @@ Format se menja samo uz dogovor Sare i Luke.
 - `pytest` iz korena projekta (`pytest.ini` podešava putanje).
 - Svaka nova funkcija u `llm/` i `app/` (osim samog Streamlit ekrana) dobija test.
 - Pre nego što kažeš da je gotovo: `.\.venv\Scripts\python.exe -m pytest` mora da prođe.
+- CI (`.github/workflows/ci.yml`) na GitHub-u pokreće iste testove posle svakog push-a i PR-a.
 
 ## Git (iz PODELA_RADA.md)
 
