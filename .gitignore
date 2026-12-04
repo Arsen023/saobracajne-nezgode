@@ -6,3 +6,7 @@ data/*.csv
 data/*.parquet
 data/*.json
 data/*.txt
+# lični glasovni snimci se ne šalju na GitHub
+audio/*.m4a
+audio/*.wav
+audio/*.mp3
