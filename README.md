@@ -10,7 +10,7 @@ pišu upozorenja i izveštaje o riziku od saobraćajnih nezgoda.
 
 | Deo | Alat | Status |
 |---|---|---|
-| Poređenje lokalnih modela | Ollama + Qwen3 (1.7b, 4b instruct) | ✅ `llm/test_modela.py` |
+| Poređenje lokalnih modela | Ollama + Qwen3 (1.7b, 4b instruct) + Llama 3.2 3B (Hugging Face) | ✅ `llm/test_modela.py` |
 | Izmišljeni podaci o nezgodama | Python, pandas | ⏳ |
 | Model rizika | LightGBM + SHAP | ⏳ |
 | Mapa i aplikacija | Streamlit + folium | ⏳ |
@@ -22,7 +22,10 @@ pišu upozorenja i izveštaje o riziku od saobraćajnih nezgoda.
    ```powershell
    ollama pull qwen3:1.7b
    ollama pull qwen3:4b-instruct-2507-q4_K_M
+   ollama pull hf.co/bartowski/Llama-3.2-3B-Instruct-GGUF:Q4_K_M
    ```
+
+   Llama 3.2 3B se preuzima direktno sa Hugging Face-a (GGUF, 4 bita, ≈ 2 GB).
 
    Ne koristiti `qwen3:4b`: pod tim imenom Ollama daje model koji uvek razmišlja
    (ne može se isključiti), pa na procesoru odgovara veoma sporo.

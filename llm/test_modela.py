@@ -19,7 +19,7 @@ from pathlib import Path
 import pandas as pd
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
-from llm.pisac import MODELI, napisi_upozorenje  # noqa: E402
+from llm.pisac import MODELI, _ollama_klijent, isprazni_sve, napisi_upozorenje  # noqa: E402
 
 PRIMER = Path(__file__).resolve().parent.parent / "app" / "primer_rizika.csv"
 PROGNOZA = "kiša od 6 do 10 h, ukupno 12 mm"
@@ -32,6 +32,8 @@ def testiraj(model: str, rizici: pd.DataFrame, think: bool) -> dict:
         print(token, end="", flush=True)
     print(flush=True)
     m = pisanje.merenja
+    if pisanje.razmisljanje_u_odgovoru:
+        print("[razmišljanje je procurelo u odgovor; odvojeno i ne računa se u tekst]")
     if pisanje.razmisljanje:
         print(f"[model je pre odgovora razmišljao: {len(pisanje.razmisljanje)} znakova]")
     if m.prekinuto:
@@ -49,15 +51,19 @@ def main() -> None:
     args = parser.parse_args()
 
     rizici = pd.read_csv(PRIMER)
+    # Pošteno poređenje: niko ne kreće sa već učitanim modelom (npr. posle ručnog `ollama run`).
+    izbaceni = isprazni_sve(_ollama_klijent())
+    if izbaceni:
+        print(f"[iz memorije izbačeni: {', '.join(izbaceni)}]")
     rezultati = [testiraj(m, rizici, args.think) for m in args.modeli]
 
     print(f"\n{'=' * 70}\nPOD HAUBOM (razmišljanje: {'da' if args.think else 'ne'})\n{'=' * 70}")
-    print(f"{'model':<31}{'učitavanje':>12}{'tok. pitanje':>14}{'tok. odgovor':>14}"
+    print(f"{'model':<50}{'učitavanje':>12}{'tok. pitanje':>14}{'tok. odgovor':>14}"
           f"{'brzina':>12}{'ukupno':>10}{'memorija':>11}{'izmišljeno':>12}")
     for r in rezultati:
         m = r["merenja"]
         ram = f"{m.ram_gb:.1f} GB" if m.ram_gb else "?"
-        print(f"{m.model:<31}{m.ucitavanje_s:>10.1f} s{m.tokeni_pitanje:>14}"
+        print(f"{m.model:<50}{m.ucitavanje_s:>10.1f} s{m.tokeni_pitanje:>14}"
               f"{m.tokeni_odgovor:>14}{m.brzina_tps:>8.1f} t/s{m.ukupno_s:>8.1f} s{ram:>11}"
               f"{len(r['izmisljeno']):>12}")
 

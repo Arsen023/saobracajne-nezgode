@@ -20,10 +20,16 @@ from typing import Any, Iterator
 
 import pandas as pd
 
+# Tri modela po veličini (1.7B → 3B → 4B) i dve porodice (Qwen, Llama).
 # qwen3:4b u Ollami uvek razmišlja (ne može se isključiti), pa koristimo
 # varijantu "instruct" koja nikad ne razmišlja.
+# Llama 3.2 3B je preuzeta direktno sa Hugging Face-a (GGUF, 4 bita).
 # qwen3:8b ne koristimo: na laptopu sa 8 GB RAM-a ne staje u memoriju.
-MODELI = ["qwen3:1.7b", "qwen3:4b-instruct-2507-q4_K_M"]
+MODELI = [
+    "qwen3:1.7b",
+    "hf.co/bartowski/Llama-3.2-3B-Instruct-GGUF:Q4_K_M",
+    "qwen3:4b-instruct-2507-q4_K_M",
+]
 
 # Dogovoreni format (PODELA_RADA.md): predvidi_rizik() i app/primer_rizika.csv.
 KOLONE_RIZIKA = ["lokacija_id", "naziv", "lat", "lon", "rizik", "faktori"]
@@ -119,10 +125,16 @@ def _ollama_klijent() -> Any:
     return ollama.Client()
 
 
+def isto_ime(a: str, b: str) -> bool:
+    """Ollama ime bez oznake ':latest' („hf.co/x/y“ i „hf.co/x/y:latest“ su isti model)."""
+    skini = lambda ime: ime[: -len(":latest")] if ime.endswith(":latest") else ime  # noqa: E731
+    return skini(a) == skini(b)
+
+
 def memorija_modela(klijent: Any, model: str) -> float | None:
     """Koliko GB zauzima model dok je učitan (prema `ollama ps`)."""
     for m in klijent.ps().models:
-        if m.model == model:
+        if isto_ime(m.model, model):
             return m.size / 1024**3
     return None
 
@@ -130,6 +142,27 @@ def memorija_modela(klijent: Any, model: str) -> float | None:
 def isprazni_memoriju(klijent: Any, model: str) -> None:
     """Izbaci model iz memorije, da sledeći model krene od nule."""
     klijent.generate(model=model, prompt="", keep_alive=0)
+
+
+def isprazni_sve(klijent: Any) -> list[str]:
+    """Izbaci iz memorije sve trenutno učitane modele (npr. ostatak ručnog `ollama run`),
+    da poređenje bude pošteno: svaki model kreće od nule. Vraća imena izbačenih."""
+    imena = [m.model for m in klijent.ps().models]
+    for ime in imena:
+        isprazni_memoriju(klijent, ime)
+    return imena
+
+
+_KRAJ_RAZMISLJANJA = "</think>"
+
+
+def odvoji_razmisljanje(tekst: str) -> tuple[str, str]:
+    """Neki modeli (npr. Qwen3 GGUF sa Hugging Face-a, bez Ollamine podrške za razmišljanje)
+    pišu razmišljanje u sam odgovor i završavaju ga sa </think>. Vraća (razmišljanje, odgovor)."""
+    if _KRAJ_RAZMISLJANJA not in tekst:
+        return "", tekst
+    razmisljanje, _, odgovor = tekst.rpartition(_KRAJ_RAZMISLJANJA)
+    return razmisljanje.replace("<think>", "").strip(), odgovor.strip()
 
 
 @dataclass
@@ -145,6 +178,8 @@ class Pisanje:
     oslobodi_memoriju: bool = True
     tekst: str = ""
     razmisljanje: str = ""
+    # True ako je model razmišljanje napisao u sam odgovor (vidi odvoji_razmisljanje)
+    razmisljanje_u_odgovoru: bool = False
     merenja: Merenja | None = None
     _delovi_teksta: list[str] = field(default_factory=list, repr=False)
 
@@ -173,8 +208,9 @@ class Pisanje:
                 poslednji = deo  # poslednji deo nosi merenja
         ukupno = time.perf_counter() - pocetak
 
-        self.tekst = "".join(self._delovi_teksta)
-        self.razmisljanje = "".join(razmisljanje)
+        procurelo, self.tekst = odvoji_razmisljanje("".join(self._delovi_teksta))
+        self.razmisljanje = "".join(razmisljanje) + procurelo
+        self.razmisljanje_u_odgovoru = bool(procurelo)
         if poslednji is None:
             raise RuntimeError(f"Model {self.model} nije završio odgovor")
         tokeni_odgovor = poslednji.eval_count or 0

@@ -47,11 +47,14 @@ Format se menja samo uz dogovor Sare i Luke.
 1. **Brojeve računa model rizika, LLM ih samo opisuje.** LLM dobija tačne podatke u pitanju
    (`opisi_podatke`) i ne sme da izmišlja brojeve. `izmisljeni_brojevi()` to proverava; ta mera
    se prikazuje u poređenju modela.
-2. **Modeli:** `qwen3:1.7b` i `qwen3:4b-instruct-2507-q4_K_M` (lista `MODELI` u `llm/pisac.py`).
+2. **Modeli:** `qwen3:1.7b`, `hf.co/bartowski/Llama-3.2-3B-Instruct-GGUF:Q4_K_M` (sa Hugging Face-a)
+   i `qwen3:4b-instruct-2507-q4_K_M` (lista `MODELI` u `llm/pisac.py`).
    Ne `qwen3:4b` (uvek razmišlja, presporo na procesoru), ne `qwen3:8b` (ne staje u 8 GB RAM-a).
 3. **Poređenje mora biti pošteno:** isto pitanje, ista `temperature` (0.3), isti `num_predict`
    i isti režim razmišljanja (`think`) za sve modele. Posle svakog modela memorija se oslobađa
-   (`keep_alive=0`), da sledeći krene od nule.
+   (`keep_alive=0`), da sledeći krene od nule; pre poređenja se izbacuju i svi već učitani
+   modeli (`isprazni_sve`). Qwen3 GGUF sa Hugging Face-a piše razmišljanje u odgovor
+   (`</think>`); `odvoji_razmisljanje` ga izdvaja.
 4. **Testovi nikad ne zovu pravu Ollamu.** Koristi `tests/lazni_ollama.py`.
 5. Tekst za korisnika: srpski, latinica, ekavica. Imena u kodu na srpskom bez dijakritika.
 6. Bez novih paketa bez razloga; novi paket ide na **kraj** `requirements.txt`.

@@ -11,6 +11,9 @@ from llm.pisac import (
     MAKS_TOKENA_RAZMISLJANJE,
     MODELI,
     broj_sr,
+    isprazni_sve,
+    isto_ime,
+    odvoji_razmisljanje,
     izmisljeni_brojevi,
     napisi_upozorenje,
     opisi_podatke,
@@ -168,3 +171,40 @@ def test_izmisljeno_posle_pisanja():
 def test_modeli_bez_8b():
     assert "qwen3:8b" not in MODELI
     assert "qwen3:4b" not in MODELI  # uvek razmišlja; koristi se instruct varijanta
+
+
+def test_isto_ime_bez_latest():
+    assert isto_ime("hf.co/ggml-org/Qwen3-1.7B-GGUF:latest", "hf.co/ggml-org/Qwen3-1.7B-GGUF")
+    assert isto_ime("qwen3:1.7b", "qwen3:1.7b")
+    assert not isto_ime("qwen3:1.7b", "qwen3:4b-instruct-2507-q4_K_M")
+
+
+def test_memorija_za_model_sa_hugging_face():
+    ime = "hf.co/ggml-org/Qwen3-1.7B-GGUF"
+    klijent = LazniOllama(["ok"], model=ime + ":latest", ram_gb=1.5)
+    pisanje = napisi_upozorenje(ime, rizici(), PROGNOZA, klijent=klijent)
+    list(pisanje)
+    assert pisanje.merenja.ram_gb == pytest.approx(1.5)
+
+
+def test_odvoji_razmisljanje_koje_je_procurelo():
+    razm, odg = odvoji_razmisljanje("Okay, the user wants 3-5 sentences.\n</think>\n\nSutra pada kiša.")
+    assert razm == "Okay, the user wants 3-5 sentences."
+    assert odg == "Sutra pada kiša."
+    assert odvoji_razmisljanje("Sutra pada kiša.") == ("", "Sutra pada kiša.")
+
+
+def test_procurelo_razmisljanje_ne_ulazi_u_tekst_ni_u_izmisljene_brojeve():
+    klijent = LazniOllama(["Keep it to 3-5 sentences.", "</think>", "\n\nRizik je 3,1 puta veći."])
+    pisanje = napisi_upozorenje(MODELI[0], rizici(), PROGNOZA, klijent=klijent)
+    list(pisanje)
+    assert pisanje.tekst == "Rizik je 3,1 puta veći."
+    assert pisanje.razmisljanje_u_odgovoru is True
+    assert "3-5" in pisanje.razmisljanje
+    assert pisanje.izmisljeno == []
+
+
+def test_isprazni_sve_izbacuje_ucitane_modele():
+    klijent = LazniOllama(["ok"], model="hf.co/bartowski/Llama-3.2-3B-Instruct-GGUF:Q4_K_M")
+    assert isprazni_sve(klijent) == ["hf.co/bartowski/Llama-3.2-3B-Instruct-GGUF:Q4_K_M"]
+    assert klijent.generate_pozivi[0]["keep_alive"] == 0
