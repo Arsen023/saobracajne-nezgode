@@ -12,7 +12,7 @@ pišu upozorenja i izveštaje o riziku od saobraćajnih nezgoda.
 |---|---|---|
 | Poređenje lokalnih modela | Ollama + Qwen3 (1.7b, 4b instruct) + Llama 3.2 3B (Hugging Face) | ✅ `llm/test_modela.py` |
 | Izmišljeni podaci o nezgodama | Python, pandas, OpenStreetMap, Open-Meteo | ✅ `podaci/napravi_podatke.py` |
-| Model rizika | LightGBM + SHAP | ⏳ |
+| Model rizika | LightGBM + SHAP | ✅ `model/treniraj.py`, `model/predvidi.py` |
 | Mapa i aplikacija | Streamlit + folium | ⏳ |
 
 ## Priprema (jednom)
@@ -80,6 +80,32 @@ Nezgode nastaju iz formule u `podaci/formula.py`: rizik mesta × saobraćaj u to
 satu × vreme × mrak, uz dva skrivena efekta (škola u vreme dolaska i odlaska
 đaka, noćni izlasci petkom i subotom). Pošto znamo formulu, možemo proveriti
 šta je model rizika otkrio.
+
+## Model rizika
+
+```powershell
+.\.venv\Scripts\python.exe -m model.treniraj
+```
+
+Uči LightGBM (Poasonov cilj: broji se koliko nezgoda) na tabeli lokacija × sat
+i čuva ga u `data/model_rizika.txt` (ne ide na GitHub, svako ga napravi sam, za
+oko 15 sekundi). Model vidi samo ono što bi grad stvarno znao: raskrsnicu i njene
+osobine, sat, dan, mesec, mrak i vreme. Formulu i `istina_lokacije.csv` ne vidi.
+
+Korišćenje (format je dogovoren sa aplikacijom i LLM-om):
+
+```python
+from model.predvidi import predvidi_rizik
+rizici = predvidi_rizik(sat=8, dan=0, vreme="kisa")  # dan 0 = ponedeljak
+```
+
+`rizik` kaže koliko je puta očekivani broj nezgoda veći od proseka, a `faktori`
+rečima (bez brojeva) opisuju šta najviše povećava rizik. Faktori dolaze iz SHAP
+vrednosti koje LightGBM sam računa (`pred_contrib=True`).
+
+Skripta na kraju proverava model: uči na 2024. i meri na 2025, i upoređuje šta je
+model otkrio sa izmišljenom formulom. Jake efekte (vreme, mesto) nalazi dobro, a
+slabe skrivene (škola, noćni izlazak) ne vidi, jer je nezgoda premalo (≈ 1.000 godišnje).
 
 ## Testovi
 

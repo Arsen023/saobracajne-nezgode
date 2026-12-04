@@ -17,6 +17,8 @@ python -m venv .venv                                     # jednom
 .\.venv\Scripts\python.exe -m pytest                     # testovi (bez Ollame)
 .\.venv\Scripts\python.exe llm\test_modela.py            # poređenje modela (treba Ollama)
 .\.venv\Scripts\python.exe llm\test_modela.py --modeli qwen3:1.7b
+.\.venv\Scripts\python.exe -m podaci.napravi_podatke     # podaci u data/ (prvi put treba internet)
+.\.venv\Scripts\python.exe -m model.treniraj             # model rizika u data/model_rizika.txt
 ollama list                                              # preuzeti modeli
 ollama ps                                                # šta je učitano i koliko memorije
 ```
