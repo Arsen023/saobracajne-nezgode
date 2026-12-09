@@ -14,6 +14,8 @@ pišu upozorenja i izveštaje o riziku od saobraćajnih nezgoda.
 | Izmišljeni podaci o nezgodama | Python, pandas, OpenStreetMap, Open-Meteo | ✅ `podaci/napravi_podatke.py` |
 | Model rizika | LightGBM + SHAP | ✅ `model/treniraj.py`, `model/predvidi.py` |
 | Mapa i aplikacija | Streamlit + folium | ⏳ |
+| Pitanje glasom | faster-whisper (small) + Qwen3 1.7B | ✅ `audio/pitaj_glasom.py` |
+| Prepoznavanje vozila i rastojanje | Ultralytics YOLO26 nano | ✅ `vid/proba_slika.py`, `vid/rastojanje.py` |
 
 ## Priprema (jednom)
 
@@ -106,6 +108,19 @@ vrednosti koje LightGBM sam računa (`pred_contrib=True`).
 Skripta na kraju proverava model: uči na 2024. i meri na 2025, i upoređuje šta je
 model otkrio sa izmišljenom formulom. Jake efekte (vreme, mesto) nalazi dobro, a
 slabe skrivene (škola, noćni izlazak) ne vidi, jer je nezgoda premalo (≈ 1.000 godišnje).
+
+## Prepoznavanje vozila (YOLO)
+
+U folder `vid/` stavite fotografiju ulice kao `slika.jpg` (slike i snimci nisu na GitHub-u),
+pa iz foldera projekta:
+
+```powershell
+.\.venv\Scripts\python vid\proba_slika.py   # koliko vozila i pešaka, vid\slika_okviri.jpg
+.\.venv\Scripts\python vid\rastojanje.py    # najbliži parovi vozila, vid\rastojanje.jpg
+```
+
+Model `yolo26n.pt` (≈ 5 MB) se sam preuzme pri prvom pokretanju. Rastojanje je u pikselima,
+ne u metrima: kamera gleda koso, pa ista razdaljina u pikselima u daljini znači više metara.
 
 ## Testovi
 

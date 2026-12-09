@@ -21,7 +21,7 @@ from audio.proba_whisper import NAGOVESTAJ, SNIMAK, ucitaj_zvuk  # noqa: E402
 from llm.pisac import opisi_podatke  # noqa: E402
 from model.predvidi import predvidi_rizik  # noqa: E402
 
-LLM_MODEL = "qwen3:4b-instruct-2507-q4_K_M"  # najbolji srpski od naša tri modela
+LLM_MODEL = "qwen3:1.7b"  # mali model: staje u memoriju posle Whisper-a na laptopu sa 8 GB RAM-a
 DANI = ["ponedeljak", "utorak", "sreda", "četvrtak", "petak", "subota", "nedelja"]
 
 # Uslovi za sada fiksni (korak B: model ih izvlači iz pitanja).
@@ -65,6 +65,7 @@ def main() -> None:
         model=LLM_MODEL,
         messages=[{"role": "system", "content": uputstvo}, {"role": "user", "content": poruka}],
         stream=True,
+        think=False,  # qwen3:1.7b inače prvo „razmišlja“, pa je sporiji
         options={"temperature": 0.3, "num_predict": 400},
     ):
         print(deo.message.content, end="", flush=True)  # reč po reč
