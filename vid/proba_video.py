@@ -1,0 +1,93 @@
+r"""Korak 3: YOLO na videu, sa praćenjem (tracking).
+
+YOLO u svakom kadru nađe vozila, a tracker (ByteTrack) svakom vozilu da
+broj (ID) koji zadržava kroz kadrove. Tako znamo da je auto #7 u kadru 1
+isto auto kao #7 u kadru 50.
+
+Pravi: vid\snimak_pracenje.mp4 (okviri + "id:7" iznad svakog vozila)
+i na kraju ispiše koliko je različitih vozila prošlo.
+
+Pokretanje iz foldera projekta:
+    .\.venv\Scripts\python vid\proba_video.py
+"""
+
+import time
+from collections import Counter
+from pathlib import Path
+
+import cv2
+from ultralytics import YOLO
+
+FOLDER = Path(__file__).parent
+SNIMAK = FOLDER / "snimak.mp4"
+IZLAZ = FOLDER / "snimak_pracenje.mp4"
+
+SEKUNDE = 10  # za prvu probu samo početak snimka; stavi None za ceo snimak
+PRAG = 0.4
+
+# Koji ugao kamere?
+#   True  -> snimak iz drona, pravo odozgo: model -obb, treniran na snimcima iz vazduha
+#   False -> kamera koso (stub, terasa): obični model, treniran na COCO slikama
+ODOZGO = True
+
+if ODOZGO:
+    MODEL = "yolo26n-obb.pt"  # vraća iskošene okvire (obb = oriented bounding box)
+    VOZILA = {"small vehicle": "malo vozilo", "large vehicle": "veliko vozilo"}
+else:
+    MODEL = "yolo26n.pt"
+    VOZILA = {"car": "automobil", "bus": "autobus", "truck": "kamion", "motorcycle": "motor"}
+
+model = YOLO(MODEL)  # pri prvom pokretanju se sam preuzme
+# Brojevi klasa koje nas zanimaju (npr. car = 2), da YOLO traži samo vozila.
+klase = [broj for broj, ime in model.names.items() if ime in VOZILA]
+
+# 1) Otvaramo video i čitamo osnovne podatke.
+video = cv2.VideoCapture(str(SNIMAK))
+fps = video.get(cv2.CAP_PROP_FPS)
+sirina = int(video.get(cv2.CAP_PROP_FRAME_WIDTH))
+visina = int(video.get(cv2.CAP_PROP_FRAME_HEIGHT))
+ukupno = int(video.get(cv2.CAP_PROP_FRAME_COUNT))
+koliko = ukupno if SEKUNDE is None else min(ukupno, int(fps * SEKUNDE))
+print(f"Video: {sirina}x{visina}, {fps:.0f} kadrova u sekundi, {ukupno} kadrova ({ukupno / fps:.0f} s)")
+print(f"Model: {MODEL}")
+print(f"Obrađujem prvih {koliko} kadrova ({koliko / fps:.0f} s)...\n")
+
+# 2) Novi video u koji upisujemo kadrove sa okvirima.
+pisac = cv2.VideoWriter(str(IZLAZ), cv2.VideoWriter_fourcc(*"mp4v"), fps, (sirina, visina))
+
+vrsta_po_id = {}  # id vozila -> njegova vrsta (car, bus...)
+pocetak = time.time()
+
+for broj_kadra in range(koliko):
+    ok, kadar = video.read()
+    if not ok:
+        break
+
+    # persist=True: tracker pamti vozila iz prethodnog kadra. Bez toga bi
+    # svaki kadar bio nova slika i brojevi bi se stalno menjali.
+    rezultat = model.track(kadar, persist=True, conf=PRAG, classes=klase,
+                           tracker="bytetrack.yaml", verbose=False)[0]
+
+    # Obični model daje okvire u rezultat.boxes, a -obb model u rezultat.obb.
+    okviri = rezultat.obb if ODOZGO else rezultat.boxes
+
+    if okviri is not None and okviri.id is not None:  # u kadru može da ne bude nijednog vozila
+        for id_vozila, klasa in zip(okviri.id.tolist(), okviri.cls.tolist()):
+            vrsta_po_id[int(id_vozila)] = model.names[int(klasa)]
+
+    pisac.write(rezultat.plot())  # plot() nacrta okvir i "id:7 car 0.82"
+
+    if broj_kadra % int(fps) == 0:  # otprilike jednom u sekundi snimka
+        print(f"  kadar {broj_kadra}/{koliko}, do sada vozila: {len(vrsta_po_id)}")
+
+video.release()
+pisac.release()
+
+# 3) Rezultat.
+trajanje = time.time() - pocetak
+po_vrsti = Counter(vrsta_po_id.values())
+print(f"\nGotovo za {trajanje:.0f} s ({koliko / trajanje:.1f} kadrova u sekundi).")
+print(f"Različitih vozila: {len(vrsta_po_id)}")
+for ime, broj in po_vrsti.most_common():
+    print(f"  {VOZILA[ime]}: {broj}")
+print(f"\nVideo sa praćenjem: {IZLAZ}")
