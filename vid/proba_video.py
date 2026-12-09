@@ -19,8 +19,8 @@ import cv2
 from ultralytics import YOLO
 
 FOLDER = Path(__file__).parent
-SNIMAK = FOLDER / "snimak.mp4"
-IZLAZ = FOLDER / "snimak_pracenje.mp4"
+SNIMAK = FOLDER / "snimak_odozgo.mp4"
+IZLAZ = FOLDER / "snimak_odozgo_pracenje.mp4"
 
 SEKUNDE = 10  # za prvu probu samo početak snimka; stavi None za ceo snimak
 PRAG = 0.4
@@ -31,7 +31,7 @@ NAJMANJE_KADROVA = 15
 # Koji ugao kamere?
 #   True  -> snimak iz drona, pravo odozgo: model -obb, treniran na snimcima iz vazduha
 #   False -> kamera koso (stub, terasa): obični model, treniran na COCO slikama
-ODOZGO = False
+ODOZGO = True
 
 if ODOZGO:
     MODEL = "yolo26n-obb.pt"  # vraća iskošene okvire (obb = oriented bounding box)
