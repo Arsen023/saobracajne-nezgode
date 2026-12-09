@@ -24,11 +24,30 @@ Okvir = tuple[float, float, float, float]  # x1, y1, x2, y2 (kao YOLO boxes.xyxy
 
 SMEROVI = ("ka kameri", "od kamere")
 
+# Linija i nazivi smerova za svaki naš snimak (vid/postavi_liniju.py crta liniju na prvom kadru).
+LINIJE: dict[str, Linija] = {
+    # spreda: vodoravno, odmah ispod pešačkog prelaza, preko svih traka
+    "snimak_koso.mp4": ((300, 900), (1900, 900)),
+    # odozgo: put ide levo-desno, pa linija stoji uspravno, desno od raskrsnice
+    "snimak_odozgo.mp4": ((1300, 370), (1300, 780)),
+}
+SMEROVI_PO_SNIMKU: dict[str, tuple[str, str]] = {
+    "snimak_koso.mp4": SMEROVI,
+    # uspravna linija nacrtana odozgo nadole: prvi smer je zdesna nalevo
+    "snimak_odozgo.mp4": ("zdesna nalevo", "sleva nadesno"),
+}
+
 
 def tacka_na_putu(okvir: Okvir) -> Tacka:
-    """Gde vozilo dodiruje put: sredina donje ivice okvira."""
+    """Gde vozilo dodiruje put kad kamera gleda koso: sredina donje ivice okvira."""
     x1, _, x2, y2 = okvir
     return ((x1 + x2) / 2, y2)
+
+
+def sredina(okvir: Okvir) -> Tacka:
+    """Sredina okvira: tačka vozila na putu kad kamera gleda pravo odozgo."""
+    x1, y1, x2, y2 = okvir
+    return ((x1 + x2) / 2, (y1 + y2) / 2)
 
 
 def strana(tacka: Tacka, linija: Linija) -> float:
@@ -66,9 +85,10 @@ class Brojac:
 
     linija: Linija
     smerovi: tuple[str, str] = SMEROVI
+    odozgo: bool = False  # True: tačka vozila je sredina okvira, ne donja ivica
     ukupno: dict[str, int] = field(init=False)
+    smer_po_id: dict[int, str] = field(default_factory=dict, init=False)  # ko je prešao i kuda
     _poslednja: dict[int, Tacka] = field(default_factory=dict, init=False, repr=False)
-    _prebrojani: set[int] = field(default_factory=set, init=False, repr=False)
 
     def __post_init__(self) -> None:
         (x1, y1), (x2, y2) = self.linija
@@ -78,17 +98,17 @@ class Brojac:
 
     def azuriraj(self, id_vozila: int, okvir: Okvir) -> str | None:
         """Nova pozicija vozila u ovom kadru. Vraća smer ako je upravo prešlo liniju."""
-        tacka = tacka_na_putu(okvir)
+        tacka = sredina(okvir) if self.odozgo else tacka_na_putu(okvir)
         prethodna = self._poslednja.get(id_vozila)
         # Tačka tačno na liniji ne pomera „poslednju stranu”: čeka se da vozilo pređe.
         if strana(tacka, self.linija) != 0:
             self._poslednja[id_vozila] = tacka
-        if prethodna is None or id_vozila in self._prebrojani:
+        if prethodna is None or id_vozila in self.smer_po_id:
             return None
         if not preseca_duz(prethodna, tacka, self.linija):
             return None
         smer = self.smerovi[0] if strana(prethodna, self.linija) < 0 else self.smerovi[1]
-        self._prebrojani.add(id_vozila)
+        self.smer_po_id[id_vozila] = smer
         self.ukupno[smer] += 1
         return smer
 

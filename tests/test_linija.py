@@ -105,3 +105,31 @@ def test_vozila_na_sat():
     assert vozila_na_sat(23, 10) == 23 * 360
     with pytest.raises(ValueError):
         vozila_na_sat(5, 0)
+
+
+def test_odozgo_koristi_sredinu_okvira():
+    """Kamera odozgo: tačka vozila je sredina okvira, ne donja ivica."""
+    # Dugačko vozilo (od 400 do 560 po y): donja ivica je već ispod linije (y = 500),
+    # a sredina (480) još nije.
+    pre, posle = (450, 400, 550, 480), (450, 400, 550, 560)
+    koso = Brojac(LINIJA)
+    koso.azuriraj(1, pre)
+    assert koso.azuriraj(1, posle) == "ka kameri"  # donja ivica je prešla
+    odozgo = Brojac(LINIJA, odozgo=True)
+    odozgo.azuriraj(1, pre)
+    assert odozgo.azuriraj(1, posle) is None  # sredina još nije
+
+
+def test_smer_po_id_pamti_ko_je_presao_i_kuda():
+    brojac = Brojac(LINIJA)
+    provezi(brojac, 1, [(200, 450), (200, 550)])
+    provezi(brojac, 2, [(600, 550), (600, 450)])
+    provezi(brojac, 3, [(700, 300), (700, 400)])  # nije prešlo
+    assert brojac.smer_po_id == {1: "ka kameri", 2: "od kamere"}
+
+
+def test_linije_za_nase_snimke_imaju_i_smerove():
+    from vid.linija import LINIJE, SMEROVI_PO_SNIMKU
+    assert set(LINIJE) == set(SMEROVI_PO_SNIMKU) == {"snimak_koso.mp4", "snimak_odozgo.mp4"}
+    for (a, b) in LINIJE.values():
+        assert a != b

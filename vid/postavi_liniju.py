@@ -2,28 +2,27 @@ r"""Korak 1 za brojanje: gde ide linija.
 
 Izvuče prvi kadar iz snimka, nacrta mrežu sa koordinatama (da lakše
 očitaš tačke) i liniju LINIJA, pa sačuva sliku vid\linija_<snimak>.jpg.
-Menjaj tačke u LINIJE i pokreći ponovo dok linija ne stoji preko puta.
+Menjaj tačke u LINIJE (vid/linija.py) i pokreći ponovo dok linija ne stoji preko puta.
 
 Pokretanje iz foldera projekta:
     .\.venv\Scripts\python vid\postavi_liniju.py
 """
 
+import sys
 from pathlib import Path
 
 import cv2
 
+# Skripta se pokreće iz vid/, pa koren projekta dodajemo ručno (zbog uvoza vid.linija).
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+from vid.linija import LINIJE  # noqa: E402
+
 FOLDER = Path(__file__).parent
-SNIMAK = FOLDER / "snimak_odozgo.mp4"  # ili "snimak_odozgo.mp4"
+SNIMAK = FOLDER / "snimak_koso.mp4"  # ili "snimak_odozgo.mp4"
 
 # Svaki snimak ima SVOJU liniju, jer je put na svakom snimku na drugom mestu.
+# Linije su u vid/linija.py (LINIJE), da ih isto koriste i ova skripta i proba_video.py.
 # Linija = dve tačke (x, y) u pikselima. (0, 0) je gornji levi ugao, y raste nadole.
-# Isti oblik koristi i Lukina funkcija strana(tacka, linija) u vid/linija.py.
-LINIJE = {
-    # spreda: vodoravno, odmah ispod pešačkog prelaza, preko svih traka
-    "snimak_koso.mp4": ((300, 900), (1900, 900)),
-    # odozgo: put ide levo-desno, pa linija stoji uspravno, desno od raskrsnice
-    "snimak_odozgo.mp4": ((1300, 370), (1300, 780)),
-}
 LINIJA = LINIJE[SNIMAK.name]
 
 KORAK_MREZE = 100  # razmak između linija mreže, u pikselima

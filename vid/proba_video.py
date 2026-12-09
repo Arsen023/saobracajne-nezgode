@@ -4,19 +4,25 @@ YOLO u svakom kadru nađe vozila, a tracker (ByteTrack) svakom vozilu da
 broj (ID) koji zadržava kroz kadrove. Tako znamo da je auto #7 u kadru 1
 isto auto kao #7 u kadru 50.
 
-Pravi: vid\snimak_koso_pracenje.mp4 ili vid\snimak_odozgo_pracenje.mp4 (okviri + "id:7" iznad svakog vozila)
-i na kraju ispiše koliko je različitih vozila prošlo.
+Pravi: vid\snimak_koso_pracenje.mp4 ili vid\snimak_odozgo_pracenje.mp4 (okviri + "id:7" iznad svakog vozila,
+linija i brojevi po smeru) i na kraju ispiše koliko je različitih vozila prošlo
+i koliko ih je prešlo liniju u kom smeru (vid/linija.py).
 
 Pokretanje iz foldera projekta:
     .\.venv\Scripts\python vid\proba_video.py
 """
 
+import sys
 import time
 from collections import Counter, defaultdict
 from pathlib import Path
 
 import cv2
 from ultralytics import YOLO
+
+# Skripta se pokreće iz vid/, pa koren projekta dodajemo ručno (zbog uvoza vid.linija).
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+from vid.linija import LINIJE, SMEROVI_PO_SNIMKU, Brojac, vozila_na_sat  # noqa: E402
 
 FOLDER = Path(__file__).parent
 
@@ -67,6 +73,24 @@ pisac = cv2.VideoWriter(str(IZLAZ), cv2.VideoWriter_fourcc(*"mp4v"), fps, (sirin
 # id vozila -> koliko puta je bio koja vrsta, npr. {"truck": 170, "bus": 8}.
 # Model u nekim kadrovima pobrka kamion i autobus, pa na kraju uzimamo većinu.
 vrste_po_id = defaultdict(Counter)
+
+# Brojanje preko linije (vid/linija.py); linija za ovaj snimak je u LINIJE.
+LINIJA = LINIJE[SNIMAK.name]
+brojac = Brojac(LINIJA, smerovi=SMEROVI_PO_SNIMKU[SNIMAK.name], odozgo=ODOZGO)
+BLJESAK = int(fps / 3)  # koliko kadrova linija ostaje zelena posle prelaska
+zeleno_jos = 0
+
+
+def nacrtaj_liniju_i_brojeve(slika, zelena: bool) -> None:
+    """Linija (crvena, a zelena čim je neko pređe) i brojevi po smeru u gornjem levom uglu."""
+    boja = (0, 200, 0) if zelena else (0, 0, 255)  # OpenCV boje su plava, zelena, crvena
+    cv2.line(slika, *LINIJA, boja, 5)
+    redovi = [f"{smer}: {broj}" for smer, broj in brojac.ukupno.items()]
+    cv2.rectangle(slika, (20, 20), (560, 40 + 50 * len(redovi)), (0, 0, 0), -1)
+    for i, red in enumerate(redovi):
+        cv2.putText(slika, red, (35, 70 + 50 * i), cv2.FONT_HERSHEY_SIMPLEX, 1.3, (255, 255, 255), 3)
+
+
 pocetak = time.time()
 
 for broj_kadra in range(koliko):
@@ -83,10 +107,16 @@ for broj_kadra in range(koliko):
     okviri = rezultat.obb if ODOZGO else rezultat.boxes
 
     if okviri is not None and okviri.id is not None:  # u kadru može da ne bude nijednog vozila
-        for id_vozila, klasa in zip(okviri.id.tolist(), okviri.cls.tolist()):
+        # xyxy = pravougaonik oko vozila (kod -obb modela oko iskošenog okvira)
+        for id_vozila, klasa, okvir in zip(okviri.id.tolist(), okviri.cls.tolist(), okviri.xyxy.tolist()):
             vrste_po_id[int(id_vozila)][model.names[int(klasa)]] += 1
+            if brojac.azuriraj(int(id_vozila), okvir):  # upravo prešlo liniju
+                zeleno_jos = BLJESAK
 
-    pisac.write(rezultat.plot())  # plot() nacrta okvir i "id:7 car 0.82"
+    slika = rezultat.plot()  # plot() nacrta okvir i "id:7 car 0.82"
+    nacrtaj_liniju_i_brojeve(slika, zeleno_jos > 0)
+    zeleno_jos = max(0, zeleno_jos - 1)
+    pisac.write(slika)
 
     if broj_kadra % int(fps) == 0:  # otprilike jednom u sekundi snimka
         print(f"  kadar {broj_kadra}/{koliko}, do sada id-jeva: {len(vrste_po_id)}")
@@ -108,4 +138,14 @@ print(f"Različitih vozila: {len(vrsta_po_id)} "
       f"(preskočeno {len(vrste_po_id) - len(vrsta_po_id)} viđenih kraće od {NAJMANJE_KADROVA} kadrova)")
 for ime, broj in po_vrsti.most_common():
     print(f"  {VOZILA[ime]}: {broj}")
-print(f"\nVideo sa praćenjem: {IZLAZ}")
+
+# Brojanje preko linije: smer i vrsta (po većini kadrova) za svako vozilo koje je prešlo.
+sekundi_snimka = koliko / fps
+print(f"\nPrešlo liniju {LINIJA} za {sekundi_snimka:.0f} s snimka:")
+for smer, broj in brojac.ukupno.items():
+    vrste = Counter(vrste_po_id[i].most_common(1)[0][0]
+                    for i, s in brojac.smer_po_id.items() if s == smer)
+    opis = ", ".join(f"{VOZILA[v]}: {b}" for v, b in vrste.most_common())
+    print(f"  {smer}: {broj} ({vozila_na_sat(broj, sekundi_snimka):.0f} vozila na sat)"
+          + (f" – {opis}" if opis else ""))
+print(f"\nVideo sa praćenjem i linijom: {IZLAZ}")
