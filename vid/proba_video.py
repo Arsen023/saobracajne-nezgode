@@ -4,7 +4,7 @@ YOLO u svakom kadru nađe vozila, a tracker (ByteTrack) svakom vozilu da
 broj (ID) koji zadržava kroz kadrove. Tako znamo da je auto #7 u kadru 1
 isto auto kao #7 u kadru 50.
 
-Pravi: vid\snimak_pracenje.mp4 (okviri + "id:7" iznad svakog vozila)
+Pravi: vid\snimak_koso_pracenje.mp4 ili vid\snimak_odozgo_pracenje.mp4 (okviri + "id:7" iznad svakog vozila)
 i na kraju ispiše koliko je različitih vozila prošlo.
 
 Pokretanje iz foldera projekta:
@@ -19,8 +19,6 @@ import cv2
 from ultralytics import YOLO
 
 FOLDER = Path(__file__).parent
-SNIMAK = FOLDER / "snimak_odozgo.mp4"
-IZLAZ = FOLDER / "snimak_odozgo_pracenje.mp4"
 
 SEKUNDE = 10  # za prvu probu samo početak snimka; stavi None za ceo snimak
 PRAG = 0.4
@@ -34,11 +32,19 @@ NAJMANJE_KADROVA = 15
 ODOZGO = True
 
 if ODOZGO:
+    SNIMAK = FOLDER / "snimak_odozgo.mp4"
     MODEL = "yolo26n-obb.pt"  # vraća iskošene okvire (obb = oriented bounding box)
     VOZILA = {"small vehicle": "malo vozilo", "large vehicle": "veliko vozilo"}
 else:
+    SNIMAK = FOLDER / "snimak_koso.mp4"
     MODEL = "yolo26s.pt"  # s (small): sporiji od n (nano), ali bolje razlikuje kamion i autobus i vidi motore
     VOZILA = {"car": "automobil", "bus": "autobus", "truck": "kamion", "motorcycle": "motor"}
+
+# Izlazni video nosi isto ime kao ulazni, npr. snimak_koso_pracenje.mp4,
+# pa se rezultati za dva snimka ne prepisuju.
+IZLAZ = FOLDER / f"{SNIMAK.stem}_pracenje.mp4"
+if not SNIMAK.exists():
+    raise SystemExit(f"Nema snimka: {SNIMAK}")
 
 model = YOLO(MODEL)  # pri prvom pokretanju se sam preuzme
 # Brojevi klasa koje nas zanimaju (npr. car = 2), da YOLO traži samo vozila.
@@ -52,7 +58,7 @@ visina = int(video.get(cv2.CAP_PROP_FRAME_HEIGHT))
 ukupno = int(video.get(cv2.CAP_PROP_FRAME_COUNT))
 koliko = ukupno if SEKUNDE is None else min(ukupno, int(fps * SEKUNDE))
 print(f"Video: {sirina}x{visina}, {fps:.0f} kadrova u sekundi, {ukupno} kadrova ({ukupno / fps:.0f} s)")
-print(f"Model: {MODEL}")
+print(f"Snimak: {SNIMAK.name}, model: {MODEL}")
 print(f"Obrađujem prvih {koliko} kadrova ({koliko / fps:.0f} s)...\n")
 
 # 2) Novi video u koji upisujemo kadrove sa okvirima.
