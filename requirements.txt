@@ -6,3 +6,4 @@ streamlit>=1.40
 folium>=0.17
 streamlit-folium>=0.22
 faster-whisper>=1.2
+ultralytics>=8.4

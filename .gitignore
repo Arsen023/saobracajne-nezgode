@@ -10,3 +10,8 @@ data/*.txt
 audio/*.m4a
 audio/*.wav
 audio/*.mp3
+
+vid/*.mp4
+vid/*.jpg
+vid/*.png
+*.pt

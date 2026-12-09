@@ -31,6 +31,8 @@ Komande koje predlažeš moraju da rade u PowerShell-u (putanje sa `.\`).
 |---|---|---|
 | `llm/` | Sara | `pisac.py` (LLM piše upozorenje + merenja), `test_modela.py` (poređenje modela) |
 | `app/` | Sara | Streamlit aplikacija (`app.py`, u izradi), `primer_rizika.csv` |
+| `audio/` | Sara | Whisper (govor u tekst) + odgovor lokalnog LLM-a; lični snimci nisu u git-u |
+| `vid/` | Sara | YOLO: vozila na slici, rastojanje između vozila; slike i snimci nisu u git-u |
 | `podaci/`, `data/` | Luka | izmišljene nezgode, raskrsnice (OSM), vreme (Open-Meteo) |
 | `model/` | Luka | LightGBM + SHAP, `predvidi_rizik()` |
 | `tests/` | oboje | pytest; `lazni_ollama.py` je lažni Ollama klijent |
